@@ -1,6 +1,5 @@
 /// <reference lib="dom" />
 
-/** How an `AnimatedValue` moves to its target. */
 export type Motion =
   | {
       type: 'spring';
@@ -75,7 +74,6 @@ export class AnimatedValue {
     return this.run != null;
   }
 
-  /** Jumps to `value`, cancelling any animation. */
   set(value: number) {
     this.stop();
     this.current = value;

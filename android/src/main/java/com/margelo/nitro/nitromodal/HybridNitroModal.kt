@@ -80,8 +80,6 @@ class HybridNitroModal(private val reactContext: ThemedReactContext) :
 
   /** A present request was accepted and its `onDismiss` is still owed. */
   private var sessionActive = false
-
-  /** `onPresent` was sent for the current session. */
   private var presentSent = false
   private var dismissReason = DismissReason.PROGRAMMATIC
   private var reconcileScheduled = false

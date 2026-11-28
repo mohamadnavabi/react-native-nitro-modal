@@ -152,7 +152,6 @@ export class SheetPresenter extends ModalPresenter {
   private drag: Drag | null = null;
   /** Vertical velocity of the swipe that requested the dismissal. */
   private releaseVelocity = 0;
-  /** The sheet rests below its lowest detent, the indicator spinning above it. */
   private refreshing = false;
   private refreshSpin: Animation | null = null;
   /** The sheet's top edge in the viewport. */
@@ -245,8 +244,6 @@ export class SheetPresenter extends ModalPresenter {
     surface?.removeEventListener('pointerdown', this.handlePointerDown);
   }
 
-  // Layout
-
   private get detents(): SheetDetent[] {
     return this.config.detents.length > 0
       ? this.config.detents
@@ -295,7 +292,6 @@ export class SheetPresenter extends ModalPresenter {
     return this.detents.map((_, index) => this.restingTop(index));
   }
 
-  /** Where the sheet settles on `detents[index]`: held below the lowest detent while refreshing. */
   private settledTop(index: number): number {
     const top = this.restingTop(index);
     if (!this.refreshing || Math.abs(top - Math.max(...this.detentTops)) >= 1)
@@ -365,10 +361,6 @@ export class SheetPresenter extends ModalPresenter {
     return { sheetTop: lowest, pull: top - lowest };
   }
 
-  /**
-   * Centered in the gap a pull uncovers above the content, fading in as the
-   * pull nears the threshold.
-   */
   private renderRefreshIndicator(pull: number) {
     const { refreshIndicator, refreshSpinner } = this.elements!;
     const progress = Math.min(Math.max(pull / REFRESH_THRESHOLD, 0), 1);
@@ -417,8 +409,6 @@ export class SheetPresenter extends ModalPresenter {
     if (!this.elements || this.drag?.active || this.isOffscreen) return;
     this.settle(SETTLE);
   }
-
-  // Dragging
 
   private canDrag(): boolean {
     return !this.entering && !this.isDismissing && !this.isOffscreen;
@@ -686,8 +676,6 @@ export class SheetPresenter extends ModalPresenter {
       return;
     this.release(drag);
   };
-
-  // Mouse and pen input.
 
   private handlePointerDown = (event: PointerEvent) => {
     if (

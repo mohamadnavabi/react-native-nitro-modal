@@ -10,8 +10,6 @@ import com.margelo.nitro.R.id.associated_hybrid_view_tag
 import com.margelo.nitro.nitromodal.views.HybridNitroModalStateUpdater
 
 /**
- * View manager for the "NitroModal" Nitro view.
- *
  * Nitrogen generates a `SimpleViewManager`, which cannot have children. This
  * is the same manager as a `ViewGroupManager`: props still flow through the
  * generated C++ state updater, and React children are redirected into the

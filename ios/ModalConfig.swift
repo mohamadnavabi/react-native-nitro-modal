@@ -75,7 +75,6 @@ struct ModalConfig: Equatable {
 /// `HybridNitroModal`.
 protocol ModalPresentationDelegate: AnyObject {
   func modalPresentationDidTapBackdrop()
-  /// The user swiped the sheet down far enough to dismiss it.
   func modalPresentationDidRequestSwipeDismiss()
   func modalPresentationDidChangeDetent(_ index: Int)
   func modalPresentationDidChangeContentArea(_ size: CGSize)

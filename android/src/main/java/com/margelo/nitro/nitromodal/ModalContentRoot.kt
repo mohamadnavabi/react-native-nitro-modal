@@ -46,7 +46,6 @@ internal class ModalContentRoot(private val reactContext: ThemedReactContext) :
   /** The modal's host view: the children's parent in the React tree. */
   var reactParent: View? = null
 
-  /** Called when a child's laid-out bounds change. */
   var onContentSizeChange: (() -> Unit)? = null
 
   /** Hosted by an inline sheet, inside the React root view. */

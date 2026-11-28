@@ -56,7 +56,6 @@ export class ModalController implements PresenterListener {
   private wantsOpen = false;
   /** A present request was accepted and its `onDismiss` is still owed. */
   private sessionActive = false;
-  /** `onPresent` was sent for the current session. */
   private presentSent = false;
   private dismissReason: DismissReason = 'programmatic';
   private reconcileScheduled = false;
@@ -69,8 +68,6 @@ export class ModalController implements PresenterListener {
 
   /** `setMounted` renders (or removes) the modal's elements. */
   constructor(private readonly setMounted: (mounted: boolean) => void) {}
-
-  // Host view lifecycle
 
   attach() {
     this.isAttached = true;
@@ -95,7 +92,6 @@ export class ModalController implements PresenterListener {
     this.setMounted(false);
   }
 
-  /** The host view rendered with new props. */
   update(props: NitroModalProps) {
     this.props = props;
     const next = makeConfig(props);
@@ -117,7 +113,6 @@ export class ModalController implements PresenterListener {
     }
   }
 
-  /** Inline: the element the sheet fills, rendered in place. */
   hostDidChange(host: HTMLElement | null) {
     if (host === this.host) return;
     this.host = host;
@@ -150,8 +145,6 @@ export class ModalController implements PresenterListener {
     this.requestDismiss('backButton');
     this.reconcile();
   };
-
-  // State machine
 
   private get isVisible(): boolean {
     return this.phase === 'presenting' || this.phase === 'presented';
@@ -256,8 +249,6 @@ export class ModalController implements PresenterListener {
     }
   }
 
-  // PresenterListener
-
   onPresented() {
     if (this.phase !== 'presenting') return;
     this.phase = 'presented';
@@ -301,8 +292,6 @@ export class ModalController implements PresenterListener {
     this.lastContentArea = area;
     this.props?.onContentAreaChange?.(area);
   }
-
-  // Helpers
 
   /** Lets React size the content before the first presentation. */
   private reportEstimatedContentArea() {

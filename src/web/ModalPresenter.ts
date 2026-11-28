@@ -20,7 +20,6 @@ export interface ModalElements {
   backdrop: HTMLElement;
   /** The sheet or the popup card. */
   surface: HTMLElement;
-  /** Hosts the React content. */
   content: HTMLElement;
   grabber: HTMLElement;
   /** Above the content, following the surface's corners. */
@@ -37,7 +36,6 @@ export interface PresenterListener {
   /** The exit transition finished. Called at most once per presenter. */
   onDismissed(): void;
   onBackdropPress(): void;
-  /** The user swiped the sheet down far enough to dismiss it. */
   onSwipeDismiss(): void;
   onDetentChange(index: number): void;
   onContentAreaChange(width: number, height: number): void;
@@ -64,7 +62,6 @@ export abstract class ModalPresenter {
   protected insets: Insets = ZERO_INSETS;
   /** Part of the viewport covered by the on-screen keyboard, from the bottom. */
   protected keyboardHeight = 0;
-  /** Measured size of the React content. */
   protected contentSize: Size = { width: 0, height: 0 };
   protected entering = false;
   protected isDismissing = false;

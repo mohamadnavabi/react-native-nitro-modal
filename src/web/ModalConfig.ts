@@ -26,7 +26,6 @@ export interface ModalConfig {
   grabberVisible: boolean;
   /** `null` uses the default. */
   cornerRadius: number | null;
-  /** Border around the surface, drawn above the content. */
   borderWidth: number;
   /** 0xAARRGGBB; `null` draws no border. */
   borderColor: number | null;

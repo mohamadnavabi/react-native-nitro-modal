@@ -84,7 +84,6 @@ internal class BottomSheetPresenter(
   private var pullAnimator: ValueAnimator? = null
   private val refreshThreshold = activity.dpToPx(REFRESH_THRESHOLD_DP)
 
-  /** The sheet rests below its lowest detent, the indicator spinning above it. */
   private var refreshing = config.refreshing ?: false
 
   /** A predictive back gesture was committed; the behavior is sliding the sheet out. */
@@ -176,7 +175,6 @@ internal class BottomSheetPresenter(
     applyAppearance()
 
     behavior.isGestureInsetBottomIgnored = true
-    // Inline, the host view decides the width.
     if (!isInline) behavior.maxWidth = dp(MAX_WIDTH_DP)
     behavior.isHideable = true
     behavior.state = BottomSheetBehavior.STATE_HIDDEN
@@ -295,7 +293,6 @@ internal class BottomSheetPresenter(
     refreshIndicator.indeterminateTintList = config.refreshIndicatorColor?.let(ColorStateList::valueOf)
   }
 
-  /** Recomputes detent heights and maps them onto the behavior's states. */
   private fun updateDetents() {
     val parentHeight = coordinator.height
     if (parentHeight == 0) return
@@ -443,7 +440,6 @@ internal class BottomSheetPresenter(
     }
   }
 
-  /** Where the sheet rests below its lowest detent: held there while refreshing. */
   private fun restingPullOffset(): Float =
     if (refreshing && behavior.state == states().firstOrNull()) refreshThreshold else 0f
 
@@ -453,10 +449,6 @@ internal class BottomSheetPresenter(
     if (presented && !isDismissing) animatePullOffset(restingPullOffset())
   }
 
-  /**
-   * Centered in the gap a pull uncovers above the content, fading in as the
-   * pull nears the threshold.
-   */
   private fun layoutRefreshIndicator() {
     val size = refreshIndicator.layoutParams?.height ?: return
     refreshIndicator.translationY = (pullOffset - size) / 2
@@ -668,7 +660,6 @@ internal class BottomSheetPresenter(
     private const val DEFAULT_CORNER_RADIUS_DP = 28f
     private const val MAX_WIDTH_DP = 640f
 
-    /** How far below its lowest detent the sheet must be pulled to refresh. */
     private const val REFRESH_THRESHOLD_DP = 56f
     private const val REFRESH_INDICATOR_SIZE_DP = 32f
     private const val BORDER_OVERHANG_DP = 8f

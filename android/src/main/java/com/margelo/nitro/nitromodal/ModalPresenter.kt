@@ -59,7 +59,6 @@ internal abstract class ModalPresenter(
   protected var config: ModalConfig = config
     private set
 
-  /** Lives in [inlineHost] rather than in a window of its own. */
   protected val isInline: Boolean
     get() = inlineHost != null
 
@@ -206,7 +205,6 @@ internal abstract class ModalPresenter(
     onConfigChanged(previous)
   }
 
-  /** The inline host moved or resized. */
   fun onHostLayoutChanged() {
     if (isInline && !finished) updateInlineInsets()
   }

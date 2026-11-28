@@ -145,7 +145,6 @@ const styles = {
     inset: 0,
     outline: 'none',
   },
-  // Fills the host view; the sheet hides below its bottom edge.
   inlineOverlay: {
     position: 'absolute',
     inset: 0,
@@ -182,7 +181,6 @@ const styles = {
     backgroundColor: 'rgba(127, 127, 127, 0.4)',
     pointerEvents: 'none',
   },
-  // Sized by the presenter's border width; follows the surface's corners.
   border: {
     position: 'absolute',
     inset: 0,

@@ -14,7 +14,6 @@ import UIKit
 final class NitroModalHostView: UIView {
   let contentView = NitroModalContentView()
   var onWindowChange: (() -> Void)?
-  /// The bounds or safe area changed.
   var onLayoutChange: (() -> Void)?
 
   var isInline = false {

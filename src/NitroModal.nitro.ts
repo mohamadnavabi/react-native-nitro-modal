@@ -41,7 +41,6 @@ export type KeyboardBehavior = 'pan' | 'resize' | 'none';
 /** Enter/exit transition of a `popup`. */
 export type PopupAnimation = 'scale' | 'fade' | 'none';
 
-/** What caused the modal to close. */
 export type DismissReason =
   'programmatic' | 'swipe' | 'backdrop' | 'backButton';
 
@@ -52,7 +51,6 @@ export interface ModalContentArea {
 }
 
 export interface NitroModalProps extends HybridViewProps {
-  /** Whether the modal should be presented. */
   isOpen: boolean;
   mode: ModalMode;
   /**

@@ -234,7 +234,6 @@ final class HybridNitroModal: HybridNitroModalSpec {
     }
   }
 
-  /// Slides an inline sheet up inside `view`.
   private func startInlinePresent() {
     // Needs its laid-out area; `hostLayoutDidChange` retries.
     guard view.window != nil, view.bounds.width > 0, view.bounds.height > 0 else { return }

@@ -6,10 +6,6 @@ import type { NitroModalMethods, NitroModalProps } from './NitroModal.nitro';
 
 let warned = false;
 
-/**
- * Platforms without an implementation render nothing. iOS and Android use
- * `NitroModalView.native.tsx`, web uses `NitroModalView.web.tsx`.
- */
 function UnsupportedNitroModalView() {
   if (!warned) {
     warned = true;

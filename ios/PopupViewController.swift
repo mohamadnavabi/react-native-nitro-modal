@@ -17,7 +17,6 @@ final class PopupViewController: UIViewController, ModalPresenting, UIViewContro
   private let backdrop = BackdropView()
   private let card = UIView()
   private var config: ModalConfig
-  /// Portion of the view covered by the keyboard.
   private var keyboardOverlap: CGFloat = 0
 
   init(contentView: NitroModalContentView, config: ModalConfig) {

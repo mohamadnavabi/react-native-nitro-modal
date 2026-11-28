@@ -17,7 +17,6 @@ export const ZERO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 export const canUseDOM =
   typeof window !== 'undefined' && typeof document !== 'undefined';
 
-/** Width and height of the pull-to-refresh indicator. */
 export const REFRESH_INDICATOR_SIZE = 24;
 
 /** Converts a color from `processColor` (0xAARRGGBB) to CSS, scaling its alpha by `opacity`. */
@@ -85,7 +84,6 @@ export function readKeyboardHeight(layoutHeight: number): number {
   return covered >= 1 ? Math.round(covered) : 0;
 }
 
-/** The size of the viewport before anything is on screen. */
 export function estimateViewport(): Size {
   return {
     width: document.documentElement.clientWidth || window.innerWidth,

@@ -51,7 +51,6 @@ final class SheetView: UIView, UIGestureRecognizerDelegate {
   private var releaseVelocity: CGFloat = 0
   private var reportedRestingTop: CGFloat?
   private var refreshFeedback: UIImpactFeedbackGenerator?
-  /// The sheet rests below its lowest detent, the indicator spinning above it.
   private var isRefreshing = false
 
   private var lockedScrollView: UIScrollView?
@@ -245,8 +244,6 @@ final class SheetView: UIView, UIGestureRecognizerDelegate {
     detents.indices.map(restingTop(for:))
   }
 
-  /// Where the sheet settles on `detents[index]`: held below the lowest
-  /// detent while refreshing.
   private func settledTop(for index: Int) -> CGFloat {
     let top = restingTop(for: index)
     guard isRefreshing, let lowest = detentTops.max(), abs(top - lowest) < 1 else { return top }
@@ -290,8 +287,6 @@ final class SheetView: UIView, UIGestureRecognizerDelegate {
     reportRestingTop()
   }
 
-  /// Centered in the gap a pull uncovers above the content, fading in as the
-  /// pull nears the threshold.
   private func layoutRefreshIndicator(width: CGFloat, pull: CGFloat) {
     let size = refreshIndicator.intrinsicContentSize
     refreshIndicator.bounds = CGRect(origin: .zero, size: size)
