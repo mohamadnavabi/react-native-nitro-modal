@@ -221,6 +221,23 @@ export class SheetPresenter extends ModalPresenter {
     this.animateToRest();
   }
 
+  protected viewportDidReappear(firstAppearance: boolean) {
+    this.layout();
+    // An exit keeps running; a drag can't have started while hidden.
+    if (this.isDismissing) return;
+    if (firstAppearance) {
+      // Presented while hidden: nothing has been seen, so the enter plays now.
+      this.top.set(this.viewport.height);
+      this.animateIn();
+      return;
+    }
+    // Back on screen, e.g. navigating back to its screen: like the native
+    // sheet, it's already up, so it shows where it rests instead of
+    // transitioning there again.
+    this.top.set(this.settledTop(this.selectedIndex));
+    this.notifyPresented();
+  }
+
   protected contentSizeDidChange() {
     if (this.config.detents.includes('fitContent')) {
       this.animateToRest();

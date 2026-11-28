@@ -65,6 +65,15 @@ export abstract class ModalPresenter {
   protected contentSize: Size = { width: 0, height: 0 };
   protected entering = false;
   protected isDismissing = false;
+  /**
+   * Inline: the elements are in the document but not rendered, e.g. on a
+   * screen that navigation hid with `display: none` while another one is on
+   * top. They measure 0 × 0 then, so the last layout is kept for when they
+   * come back instead of collapsing the sheet.
+   */
+  private hidden = false;
+  /** Rendered at least once since `show`. */
+  private hasAppeared = false;
   private finished = false;
   private observedContent: HTMLElement | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -109,12 +118,17 @@ export abstract class ModalPresenter {
       this.resizeObserver = new ResizeObserver(this.handleContentResize);
     }
 
+    this.hidden = this.config.isInline && !this.isRendered();
+    this.hasAppeared = !this.hidden;
     this.measureViewport();
     this.observeContent();
     this.applyBackdrop();
     this.didShow();
     this.entering = true;
-    this.animateIn();
+    // Hidden: the enter plays once the sheet can be seen (`viewportDidReappear`).
+    if (!this.hidden) {
+      this.animateIn();
+    }
   }
 
   update(config: ModalConfig) {
@@ -185,6 +199,18 @@ export abstract class ModalPresenter {
 
   /** The viewport size, safe area or keyboard height changed. */
   protected abstract viewportDidChange(): void;
+
+  /**
+   * Inline: the elements are rendered again after being hidden, with the
+   * viewport already re-measured. `firstAppearance`: they were hidden since
+   * `show`, so the enter hasn't been seen yet.
+   */
+  protected viewportDidReappear(firstAppearance: boolean) {
+    this.viewportDidChange();
+    if (firstAppearance && this.entering) {
+      this.animateIn();
+    }
+  }
 
   protected abstract contentSizeDidChange(): void;
 
@@ -295,7 +321,15 @@ export abstract class ModalPresenter {
     return this.measureContent();
   }
 
+  /** False under `display: none` (e.g. a hidden navigation screen) or once detached. */
+  private isRendered(): boolean {
+    return this.elements!.overlay.getClientRects().length > 0;
+  }
+
   private measureContent(): boolean {
+    // Hidden content measures 0 × 0; its last size stands until it's back.
+    // Checked directly too, as this observer can fire before the host's.
+    if (this.hidden || !this.isRendered()) return false;
     // Layout sizes, unaffected by the transition's transforms.
     const width = this.observedContent?.offsetWidth ?? 0;
     const height = this.observedContent?.offsetHeight ?? 0;
@@ -313,8 +347,20 @@ export abstract class ModalPresenter {
 
   private handleResize = () => {
     if (!this.elements) return;
+    if (this.config.isInline && !this.isRendered()) {
+      this.hidden = true;
+      return;
+    }
     this.measureViewport();
-    this.viewportDidChange();
+    if (!this.hidden) {
+      this.viewportDidChange();
+      return;
+    }
+    this.hidden = false;
+    const firstAppearance = !this.hasAppeared;
+    this.hasAppeared = true;
+    this.measureContent();
+    this.viewportDidReappear(firstAppearance);
   };
 
   private handleKeyboard = () => {
