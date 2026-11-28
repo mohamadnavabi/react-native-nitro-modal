@@ -18,7 +18,7 @@ import com.facebook.react.uimanager.ThemedReactContext
  */
 @SuppressLint("ViewConstructor")
 class NitroModalHostView(context: ThemedReactContext) : ViewGroup(context), ReactPointerEventsView {
-  internal val contentRoot = ModalContentRoot(context)
+  internal val contentRoot = ModalContentRoot(context).also { it.reactParent = this }
   internal var onAttachedChange: ((attached: Boolean) -> Unit)? = null
 
   /** The size or position changed. */

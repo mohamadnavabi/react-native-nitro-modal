@@ -1,6 +1,6 @@
 {
   "name": "react-native-nitro-modal",
-  "version": "0.3.7-rc",
+  "version": "1.0.0",
   "description": "react native native modal",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",

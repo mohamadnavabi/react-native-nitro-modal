@@ -290,6 +290,8 @@ import type {
 
 `<NitroModal>` mounts a zero-size placeholder in your React tree. When opened, the native side presents a real view controller (iOS) or window (Android) and hosts your React children inside it. An inline sheet instead lives in a view laid out with `style`, in your screen's own hierarchy: touches that miss the sheet go to the views behind it, and `keyboardBehavior` doesn't apply (the screen's own keyboard handling does). Children mount when the modal opens and stay mounted until the native exit animation completes, so content never disappears mid-transition. The native side also reports the exact area available to the content (accounting for rotation, keyboard and sheet size), and the content container is sized accordingly.
 
+React still lays the children out inside the placeholder, wherever it sits in your screen, so `measure()` reports them there. Touches on a modal's content are reported in those same coordinates (the placeholder's position in its root view is added to `pageX`/`pageY`), which keeps `Pressable` working wherever you render `<NitroModal>`: below a header, inside a scroll view or inside another modal. `locationX`/`locationY` are unaffected.
+
 ## Platform notes
 
 **iOS**

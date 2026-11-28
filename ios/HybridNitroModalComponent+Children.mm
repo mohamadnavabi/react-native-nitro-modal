@@ -9,11 +9,67 @@
 //  outside the React root view, so the root's touch handler never sees it).
 //
 //  This mirrors what React Native's own RCTModalHostViewComponentView does.
+//  Unlike `Modal`'s, the children stay laid out inside the host, wherever it
+//  sits in the screen, so the touch handler reports touches there too (see
+//  `NitroModalTouchHandler`).
 //
 
 #import <UIKit/UIKit.h>
+#import <UIKit/UIGestureRecognizerSubclass.h>
 #import <React/RCTSurfaceTouchHandler.h>
 #import <React/RCTViewComponentView.h>
+
+@class NitroModalTouchHandler;
+static CGPoint NitroModalReactOrigin(UIView *reactParent);
+
+/// Reports touches in the coordinates React measures the modal's children in.
+///
+/// React lays the children out inside the host, wherever the host sits in its
+/// root view, and `measure()` reports them there. `Pressable` measures itself
+/// on press-in and cancels the press when a move leaves that area. Reported
+/// relative to the presented content instead, a touch would be compared with
+/// an area as far off as the host is from its root's corner (below a header,
+/// inside a scroll view...), and a tap with the slightest finger movement
+/// would never fire `onPress`. Hit-testing is unaffected: `viewOriginOffset`
+/// only moves the page coordinates sent to JS.
+@interface NitroModalTouchHandler : RCTSurfaceTouchHandler
+/// The modal's host: the children's parent in the React tree.
+@property (nonatomic, weak) UIView *reactParent;
+@end
+
+@implementation NitroModalTouchHandler
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event
+{
+  // Like `Pressable`'s area, measured when the gesture starts.
+  if (self.state == UIGestureRecognizerStatePossible) {
+    self.viewOriginOffset = NitroModalReactOrigin(self.reactParent);
+  }
+  [super touchesBegan:touches withEvent:event];
+}
+
+@end
+
+/// The host's position in the root view that reports the host's own touches,
+/// in that root's page coordinates: where React has the host's children.
+static CGPoint NitroModalReactOrigin(UIView *reactParent)
+{
+  for (UIView *view = reactParent.superview; view != nil; view = view.superview) {
+    for (UIGestureRecognizer *recognizer in view.gestureRecognizers) {
+      // An inline sheet's handler is disabled: its root view reports its touches.
+      if (!recognizer.enabled || ![recognizer isKindOfClass:[RCTSurfaceTouchHandler class]]) {
+        continue;
+      }
+      CGPoint origin = [reactParent convertPoint:CGPointZero toView:view];
+      // Opened from another modal's content, whose touches are moved as well.
+      CGPoint rootOrigin = [recognizer isKindOfClass:[NitroModalTouchHandler class]]
+          ? NitroModalReactOrigin(((NitroModalTouchHandler *)recognizer).reactParent)
+          : ((RCTSurfaceTouchHandler *)recognizer).viewOriginOffset;
+      return CGPointMake(origin.x + rootOrigin.x, origin.y + rootOrigin.y);
+    }
+  }
+  return CGPointZero;
+}
 
 /// Implemented in Swift by `NitroModalHostView`. The pod does not emit an
 /// ObjC header for its Swift code, so the methods are reached by selector.
@@ -58,7 +114,9 @@
   }
   if (!hasTouchHandler) {
     // The view retains the recognizer; it goes away together with the host.
-    [[RCTSurfaceTouchHandler new] attachToView:touchRoot];
+    NitroModalTouchHandler *touchHandler = [NitroModalTouchHandler new];
+    touchHandler.reactParent = self;
+    [touchHandler attachToView:touchRoot];
   }
 
   [host nitroModalMountChild:childComponentView atIndex:index];
