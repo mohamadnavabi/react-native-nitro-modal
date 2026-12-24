@@ -300,9 +300,18 @@ export function NitroModal({
     if (pullPending) setPullPending(false);
   }, [pullPending]);
   const hybridRef = useRef<NitroModalHybridView | null>(null);
+  const isMountedRef = useRef(false);
 
-  // Native callbacks are created once (stable props, no native updates on
-  // re-render) and read the latest handlers from this ref.
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      queueMicrotask(() => {
+        if (!isMountedRef.current) hybridRef.current = null;
+      });
+    };
+  }, []);
+
   const latest = useRef({
     isControlled,
     isRefreshControlled,
