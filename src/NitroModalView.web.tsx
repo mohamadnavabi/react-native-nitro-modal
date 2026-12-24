@@ -155,6 +155,7 @@ const styles = {
     position: 'absolute',
     inset: 0,
     touchAction: 'none',
+    willChange: 'opacity',
   },
   surface: {
     position: 'absolute',

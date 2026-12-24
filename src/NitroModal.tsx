@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type Ref,
 } from 'react';
@@ -150,6 +151,97 @@ function toNativeColor(color: ColorValue | undefined): number | undefined {
   return typeof processed === 'number' ? processed : undefined;
 }
 
+interface ContentLayout {
+  area: ModalContentArea | null;
+  // Inline (iOS/Android): where the sheet's top rests in the host. The content
+  // is laid out there so `measure()`, which presses rely on, matches the
+  // screen; native cancels the offset out on screen.
+  restingTop: number;
+}
+
+function createContentLayoutStore() {
+  let layout: ContentLayout = { area: null, restingTop: 0 };
+  const listeners = new Set<() => void>();
+  const set = (next: ContentLayout) => {
+    layout = next;
+    listeners.forEach((listener) => listener());
+  };
+  return {
+    get: () => layout,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    setArea: (area: ModalContentArea) => {
+      const current = layout.area;
+      if (current?.width === area.width && current.height === area.height) {
+        return;
+      }
+      set({ ...layout, area });
+    },
+    setRestingTop: (restingTop: number) => {
+      if (layout.restingTop === restingTop) return;
+      set({ ...layout, restingTop });
+    },
+  };
+}
+
+interface ModalContentProps {
+  layout: ReturnType<typeof createContentLayoutStore>;
+  mode: ModalMode;
+  isInline: boolean;
+  fitsContent: boolean;
+  style: StyleProp<ViewStyle>;
+  testID: string | undefined;
+  children: ReactNode;
+}
+
+function ModalContent({
+  layout,
+  mode,
+  isInline,
+  fitsContent,
+  style,
+  testID,
+  children,
+}: ModalContentProps) {
+  const { area, restingTop } = useSyncExternalStore(
+    layout.subscribe,
+    layout.get,
+    layout.get
+  );
+  // Native reports the exact area; this only covers the first frame.
+  const windowSize = useWindowDimensions();
+  const contentArea = area ?? {
+    width: mode === 'popup' ? windowSize.width - 32 : windowSize.width,
+    height:
+      mode === 'popup' ? windowSize.height - 160 : windowSize.height * 0.85,
+  };
+  const containerStyle: ViewStyle =
+    mode === 'popup'
+      ? { maxWidth: contentArea.width, maxHeight: contentArea.height }
+      : fitsContent
+        ? { width: contentArea.width, maxHeight: contentArea.height }
+        : { width: contentArea.width, height: contentArea.height };
+
+  return (
+    <View
+      collapsable={false}
+      testID={testID}
+      style={[
+        styles.container,
+        containerStyle,
+        style,
+        isInline && restingTop > 0 ? { top: restingTop } : null,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
 export function NitroModal({
   isOpen,
   mode = 'bottomSheet',
@@ -198,11 +290,7 @@ export function NitroModal({
   }
   const renderContent = open || sessionActive;
 
-  const [area, setArea] = useState<ModalContentArea | null>(null);
-  // Inline (iOS/Android): where the sheet's top rests in the host. The content
-  // is laid out there so `measure()`, which presses rely on, matches the
-  // screen; native cancels the offset out on screen.
-  const [restingTop, setRestingTop] = useState(0);
+  const [layout] = useState(createContentLayoutStore);
   // Native starts refreshing as soon as a pull is released. Reporting `true`
   // for the render that follows, then `refreshing` again, stops it if the
   // handler didn't start a refresh (unchanged props never reach native).
@@ -265,18 +353,10 @@ export function NitroModal({
         if (latest.current.isRefreshControlled) setPullPending(true);
         latest.current.onPullToRefresh?.();
       }),
-      onRestingTopChange: callback((top: number) => {
-        setRestingTop(top);
-      }),
-      onContentAreaChange: callback((next: ModalContentArea) => {
-        setArea((current) =>
-          current?.width === next.width && current.height === next.height
-            ? current
-            : next
-        );
-      }),
+      onRestingTopChange: callback(layout.setRestingTop),
+      onContentAreaChange: callback(layout.setArea),
     }),
-    []
+    [layout]
   );
 
   useImperativeHandle(
@@ -312,20 +392,6 @@ export function NitroModal({
     [detentsKey]
   );
 
-  // Native reports the exact area; this only covers the first frame.
-  const windowSize = useWindowDimensions();
-  const contentArea = area ?? {
-    width: mode === 'popup' ? windowSize.width - 32 : windowSize.width,
-    height:
-      mode === 'popup' ? windowSize.height - 160 : windowSize.height * 0.85,
-  };
-  const containerStyle: ViewStyle =
-    mode === 'popup'
-      ? { maxWidth: contentArea.width, maxHeight: contentArea.height }
-      : nativeDetents.includes('fitContent')
-        ? { width: contentArea.width, maxHeight: contentArea.height }
-        : { width: contentArea.width, height: contentArea.height };
-
   return (
     <NitroModalView
       style={isInline ? [StyleSheet.absoluteFill, style] : styles.host}
@@ -354,18 +420,16 @@ export function NitroModal({
       {...nativeCallbacks}
     >
       {renderContent ? (
-        <View
-          collapsable={false}
+        <ModalContent
+          layout={layout}
+          mode={mode}
+          isInline={isInline}
+          fitsContent={nativeDetents.includes('fitContent')}
+          style={contentContainerStyle}
           testID={testID}
-          style={[
-            styles.container,
-            containerStyle,
-            contentContainerStyle,
-            isInline && restingTop > 0 ? { top: restingTop } : null,
-          ]}
         >
           {children}
-        </View>
+        </ModalContent>
       ) : null}
     </NitroModalView>
   );

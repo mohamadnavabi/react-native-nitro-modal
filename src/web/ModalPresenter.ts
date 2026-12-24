@@ -141,7 +141,11 @@ export abstract class ModalPresenter {
 
   /** The React content re-rendered; its root element may have changed. */
   contentDidRender() {
-    if (this.elements && this.observeContent()) {
+    if (!this.elements) return;
+    const root = this.elements.content.firstElementChild;
+    // The observer reports size changes of the same root before the next paint.
+    if (this.resizeObserver && root === this.observedContent) return;
+    if (this.observeContent()) {
       this.contentSizeDidChange();
     }
   }

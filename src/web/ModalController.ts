@@ -71,13 +71,11 @@ export class ModalController implements PresenterListener {
 
   attach() {
     this.isAttached = true;
-    window.addEventListener('resize', this.handleWindowResize);
   }
 
   /** The host view unmounted. Also runs for React's strict-mode remount, so `attach` must work again. */
   detach() {
     this.isAttached = false;
-    window.removeEventListener('resize', this.handleWindowResize);
     this.presenter?.destroy();
     this.presenter = null;
     this.phase = 'idle';
@@ -97,11 +95,7 @@ export class ModalController implements PresenterListener {
     const next = makeConfig(props);
     if (!this.config || !isSameConfig(next, this.config)) {
       this.config = next;
-      if (this.presenter) {
-        this.presenter.update(next);
-      } else {
-        this.reportEstimatedContentArea();
-      }
+      this.presenter?.update(next);
     }
     if (props.isOpen !== this.isOpen) {
       this.isOpen = props.isOpen;
@@ -114,11 +108,7 @@ export class ModalController implements PresenterListener {
   }
 
   hostDidChange(host: HTMLElement | null) {
-    if (host === this.host) return;
     this.host = host;
-    if (!this.presenter) {
-      this.reportEstimatedContentArea();
-    }
   }
 
   elementsDidMount(elements: ModalElements) {
@@ -210,6 +200,7 @@ export class ModalController implements PresenterListener {
         : new SheetPresenter(config, this);
     this.presenter = presenter;
     this.phase = 'presenting';
+    this.reportEstimatedContentArea(config);
     this.setMounted(true);
     // Still mounted from a presentation that just ended.
     if (this.elements) {
@@ -293,10 +284,8 @@ export class ModalController implements PresenterListener {
     this.props?.onContentAreaChange?.(area);
   }
 
-  /** Lets React size the content before the first presentation. */
-  private reportEstimatedContentArea() {
-    const { config } = this;
-    if (!canUseDOM || !this.isAttached || !config) return;
+  /** Lets React size the content before it mounts. */
+  private reportEstimatedContentArea(config: ModalConfig) {
     if (config.isInline) {
       const { host } = this;
       if (!host || host.clientWidth === 0 || host.clientHeight === 0) return;
@@ -318,10 +307,4 @@ export class ModalController implements PresenterListener {
         : sheetContentArea(config.detents, viewport, insets, false);
     this.onContentAreaChange(area.width, area.height);
   }
-
-  private handleWindowResize = () => {
-    if (!this.presenter) {
-      this.reportEstimatedContentArea();
-    }
-  };
 }

@@ -60,7 +60,7 @@ internal class BottomSheetPresenter(
   private val coordinator = SheetLayout(activity)
   private val sheet = FrameLayout(activity)
   private val grabber = View(activity)
-  private val refreshIndicator = ProgressBar(activity)
+  private var refreshIndicator: ProgressBar? = null
   private val behavior = SheetBehavior()
   private val sheetBackground = GradientDrawable()
   /** The border, as the sheet's foreground so the content can't cover it. */
@@ -153,18 +153,6 @@ internal class BottomSheetPresenter(
       }
     }
     sheet.clipToOutline = true
-    // Inside the sheet, behind the content, which uncovers it as it's pulled down.
-    refreshIndicator.isIndeterminate = true
-    refreshIndicator.visibility = View.INVISIBLE
-    refreshIndicator.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-    sheet.addView(
-      refreshIndicator,
-      FrameLayout.LayoutParams(
-        dp(REFRESH_INDICATOR_SIZE_DP),
-        dp(REFRESH_INDICATOR_SIZE_DP),
-        Gravity.TOP or Gravity.CENTER_HORIZONTAL,
-      ),
-    )
     sheet.addView(contentRoot, FrameLayout.LayoutParams(MATCH, MATCH))
     sheet.addView(
       grabber,
@@ -290,7 +278,24 @@ internal class BottomSheetPresenter(
       cornerRadius = activity.dpToPx(2f)
       setColor(Color.argb(0x66, 0x80, 0x80, 0x80))
     }
-    refreshIndicator.indeterminateTintList = config.refreshIndicatorColor?.let(ColorStateList::valueOf)
+    if (config.refreshing != null && refreshIndicator == null) refreshIndicator = addRefreshIndicator()
+    refreshIndicator?.indeterminateTintList = config.refreshIndicatorColor?.let(ColorStateList::valueOf)
+  }
+
+  private fun addRefreshIndicator() = ProgressBar(activity).also {
+    it.isIndeterminate = true
+    it.visibility = View.INVISIBLE
+    it.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    // Inside the sheet, behind the content, which uncovers it as it's pulled down.
+    sheet.addView(
+      it,
+      0,
+      FrameLayout.LayoutParams(
+        dp(REFRESH_INDICATOR_SIZE_DP),
+        dp(REFRESH_INDICATOR_SIZE_DP),
+        Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+      ),
+    )
   }
 
   private fun updateDetents() {
@@ -450,12 +455,12 @@ internal class BottomSheetPresenter(
   }
 
   private fun layoutRefreshIndicator() {
-    val size = refreshIndicator.layoutParams?.height ?: return
-    refreshIndicator.translationY = (pullOffset - size) / 2
+    val indicator = refreshIndicator ?: return
+    indicator.translationY = (pullOffset - indicator.layoutParams.height) / 2
     val progress = if (config.refreshing == null || isDismissing) 0f else (pullOffset / refreshThreshold).coerceIn(0f, 1f)
-    refreshIndicator.alpha = progress
+    indicator.alpha = progress
     // Hidden, the indeterminate animation stops.
-    refreshIndicator.visibility = if (progress > 0f) View.VISIBLE else View.INVISIBLE
+    indicator.visibility = if (progress > 0f) View.VISIBLE else View.INVISIBLE
   }
 
   /**
@@ -541,8 +546,10 @@ internal class BottomSheetPresenter(
       get() = PointerEvents.BOX_NONE
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-      lastEvent?.recycle()
-      lastEvent = MotionEvent.obtain(ev)
+      if (isInline) {
+        lastEvent?.recycle()
+        lastEvent = MotionEvent.obtain(ev)
+      }
       return super.dispatchTouchEvent(ev)
     }
 
