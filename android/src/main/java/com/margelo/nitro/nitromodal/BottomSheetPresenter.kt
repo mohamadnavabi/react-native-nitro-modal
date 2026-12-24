@@ -137,6 +137,7 @@ internal class BottomSheetPresenter(
       if (r - l != oldR - oldL || b - t != oldB - oldT) coordinator.post { updateDetents() }
       // Detent heights can move the resting sheet without a state change.
       reportRestingTop()
+      applyTranslation()
       layoutRefreshIndicator()
     }
 
