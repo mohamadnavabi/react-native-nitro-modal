@@ -73,7 +73,10 @@ internal abstract class ModalPresenter(
   protected var imeHeight: Int = 0
     private set
 
-  private var imeAnimating = false
+  private var layoutImeHeight = 0
+
+  protected var imeAnimating = false
+    private set
   private var entering = false
   private var backGestureActive = false
   private var finished = false
@@ -268,6 +271,9 @@ internal abstract class ModalPresenter(
   protected val keyboardOverlap: Int
     get() = (imeHeight - systemInsets.bottom).coerceAtLeast(0)
 
+  protected val layoutKeyboardOverlap: Int
+    get() = (layoutImeHeight - systemInsets.bottom).coerceAtLeast(0)
+
   protected fun dp(value: Float): Int = activity.dpToPx(value).toInt()
 
   private fun cancelBackGesture() {
@@ -364,7 +370,10 @@ internal abstract class ModalPresenter(
       systemInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
       // While the keyboard animates, the end state arrives up front; the
       // animation callback below feeds the in-between frames instead.
-      if (!imeAnimating) imeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+      val targetImeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+      if (!imeAnimating) imeHeight = targetImeHeight
+      // Shrink the content after the keyboard is up, grow it before it leaves.
+      layoutImeHeight = if (imeAnimating) minOf(layoutImeHeight, targetImeHeight) else targetImeHeight
       onInsetsChanged()
       WindowInsetsCompat.CONSUMED
     }
@@ -391,6 +400,7 @@ internal abstract class ModalPresenter(
           imeAnimating = false
           ViewCompat.getRootWindowInsets(root)?.let {
             imeHeight = it.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            layoutImeHeight = imeHeight
           }
           onInsetsChanged()
         }

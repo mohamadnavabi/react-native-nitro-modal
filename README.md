@@ -197,6 +197,17 @@ const sheet = useRef<NitroModalRef>(null);
 | `'resize'` | Like `pan`, and the area given to the content shrinks so scrollable content fits above the keyboard. |
 | `'none'`   | The keyboard is ignored.                                                                         |
 
+With `'resize'`, wrap the row that belongs above the keyboard in `NitroModalFooter`. On Android it then follows the keyboard frame by frame, also in sheets too tall to move up by the keyboard's full height. Use one per sheet, at the bottom of the content.
+
+```tsx
+<NitroModal isOpen={open} keyboardBehavior="resize" onDismiss={close}>
+  <Messages style={{ flexShrink: 1 }} />
+  <NitroModalFooter>
+    <Composer />
+  </NitroModalFooter>
+</NitroModal>
+```
+
 ## API
 
 ### `<NitroModal />` props

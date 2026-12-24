@@ -31,6 +31,7 @@ import com.facebook.react.uimanager.PointerEvents
 import com.facebook.react.uimanager.ReactPointerEventsView
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.events.NativeGestureUtil
+import com.facebook.react.uimanager.util.ReactFindViewUtil
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -89,6 +90,12 @@ internal class BottomSheetPresenter(
   /** A predictive back gesture was committed; the behavior is sliding the sheet out. */
   private var committingBack = false
   private var backProgress = 0f
+
+  private var footer: View? = null
+  private var contentAreaHeight = 0
+  private var laidOutKeyboardOverlap = 0
+  private var heightWithoutKeyboard = 0
+  private var awaitingContentGrowth = false
 
   private val callback = object : BottomSheetBehavior.BottomSheetCallback() {
     override fun onStateChanged(bottomSheet: View, newState: Int) {
@@ -242,6 +249,8 @@ internal class BottomSheetPresenter(
 
   override fun onInsetsChanged() {
     sheet.setPadding(systemInsets.left, 0, systemInsets.right, systemInsets.bottom)
+    updateFooter()
+    updateAwaitingContentGrowth()
     updateDetents()
     applyTranslation()
   }
@@ -249,7 +258,9 @@ internal class BottomSheetPresenter(
   override fun onKeyboardProgress() = applyTranslation()
 
   override fun onContentSizeChanged() {
+    awaitingContentGrowth = false
     if (config.detents.contains(Detent.FitContent)) updateDetents()
+    applyTranslation()
   }
 
   override fun snapToDetent(index: Int) {
@@ -257,7 +268,11 @@ internal class BottomSheetPresenter(
     settleTo(index)
   }
 
-  override fun onTeardown() = coordinator.release()
+  override fun onTeardown() {
+    footer?.translationY = 0f
+    footer = null
+    coordinator.release()
+  }
 
   private fun settleTo(index: Int) {
     settlingTo = index
@@ -304,6 +319,7 @@ internal class BottomSheetPresenter(
     if (parentHeight == 0) return
     val bottomInset = systemInsets.bottom
     maxContentHeight = (parentHeight - systemInsets.top - bottomInset).coerceAtLeast(1)
+    if (layoutKeyboardOverlap == 0 && !awaitingContentGrowth) heightWithoutKeyboard = contentRoot.contentHeight
 
     val previousHeights = sortedDetents.map { it.height }
     val requested = config.detents.ifEmpty { listOf(Detent.FitContent) }
@@ -357,18 +373,41 @@ internal class BottomSheetPresenter(
 
     val availableHeight =
       if (Detent.FitContent in requested) maxContentHeight else sheetHeight - bottomInset
-    val areaHeight = availableHeight -
-      if (!isInline && config.keyboardBehavior == KeyboardBehavior.RESIZE) keyboardOverlap else 0
+    if (isDismissing) return
+    contentAreaHeight = availableHeight - if (resizesForKeyboard) layoutKeyboardOverlap else 0
     val sheetWidth = minOf(coordinator.width, behavior.maxWidth.takeIf { it > 0 } ?: Int.MAX_VALUE)
-    reportContentArea(sheetWidth - systemInsets.left - systemInsets.right, areaHeight)
+    reportContentArea(sheetWidth - systemInsets.left - systemInsets.right, contentAreaHeight)
   }
 
   private fun contentHeightFor(detent: Detent): Int = when (detent) {
     Detent.Small -> (maxContentHeight * 0.25f).toInt()
     Detent.Medium -> (maxContentHeight * 0.5f).toInt()
     Detent.Large -> maxContentHeight
-    Detent.FitContent -> contentRoot.contentHeight.coerceIn(1, maxContentHeight)
+    Detent.FitContent ->
+      (if (awaitingContentGrowth) heightWithoutKeyboard else contentRoot.contentHeight).coerceIn(1, maxContentHeight)
     is Detent.Height -> activity.dpToPx(detent.dp).toInt().coerceIn(1, maxContentHeight)
+  }
+
+  private val resizesForKeyboard: Boolean
+    get() = !isInline && config.keyboardBehavior == KeyboardBehavior.RESIZE
+
+  private fun updateFooter() {
+    val next = if (resizesForKeyboard) ReactFindViewUtil.findView(contentRoot, FOOTER_NATIVE_ID) else null
+    if (next === footer) return
+    footer?.translationY = 0f
+    footer = next
+  }
+
+  private fun updateAwaitingContentGrowth() {
+    val overlap = layoutKeyboardOverlap
+    if (!imeAnimating) {
+      awaitingContentGrowth = false
+    } else if (resizesForKeyboard && !isDismissing && overlap < laidOutKeyboardOverlap) {
+      // React rounds the limit down to whole dp, hence the 1dp slack.
+      awaitingContentGrowth = heightWithoutKeyboard > contentRoot.contentHeight &&
+        contentRoot.contentHeight >= contentAreaHeight - dp(1f)
+    }
+    laidOutKeyboardOverlap = overlap
   }
 
   private fun states(): List<Int> = when (sortedDetents.size) {
@@ -425,6 +464,14 @@ internal class BottomSheetPresenter(
     val pullsContent = config.refreshing != null
     sheet.translationY = (if (pullsContent) 0f else pullOffset) - lift
     contentRoot.translationY = if (pullsContent) pullOffset else 0f
+    footer?.translationY = footerOffset(behindKeyboard = keyboardOverlap - lift)
+  }
+
+  private fun footerOffset(behindKeyboard: Int): Float {
+    if (!resizesForKeyboard || (keyboardOverlap == 0 && !awaitingContentGrowth)) return 0f
+    val visibleHeight = sheet.height - systemInsets.bottom - behindKeyboard
+    val offset = visibleHeight - contentRoot.contentHeight
+    return (if (awaitingContentGrowth) offset else offset.coerceAtMost(0)).toFloat()
   }
 
   private fun setPullOffset(offset: Float) {
@@ -667,6 +714,8 @@ internal class BottomSheetPresenter(
     private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
     private const val DEFAULT_CORNER_RADIUS_DP = 28f
     private const val MAX_WIDTH_DP = 640f
+
+    private const val FOOTER_NATIVE_ID = "nitro-modal-footer"
 
     private const val REFRESH_THRESHOLD_DP = 56f
     private const val REFRESH_INDICATOR_SIZE_DP = 32f
